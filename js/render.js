@@ -82,7 +82,7 @@
     return `
       <div id="prop-det-features-description" class="prop-det-main-block">
         <header><h2 class="prop-det-title">Description</h2></header>
-        <div class="prop-det-main-block--outer prop-det-main-block--small">
+        <div class="prop-det-main-block--outer no-readmore">
           ${featHtml}
           <div class="prop-det-text">${body}</div>
         </div>

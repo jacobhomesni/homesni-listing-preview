@@ -155,3 +155,23 @@
   border-radius: 4px;
   flex: 0 0 auto;
 }
+
+/* Homes NI main-prop.css truncates description with a white fade — show full copy */
+.hnlp-page-view .prop-det-main-block--outer,
+.hnlp-page-view .prop-det-main-block--small,
+.hnlp-page-view .prop-det-text {
+  max-height: none !important;
+  height: auto !important;
+  overflow: visible !important;
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+}
+
+.hnlp-page-view .prop-det-main-block--outer::after,
+.hnlp-page-view .prop-det-main-block--small::after,
+.hnlp-page-view .prop-det-text::after,
+.hnlp-page-view .block-readmore {
+  display: none !important;
+  content: none !important;
+  background: none !important;
+}
