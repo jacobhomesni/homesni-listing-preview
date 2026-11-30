@@ -36,6 +36,15 @@
       </div>`;
   }
 
+  function tidyFeature(f) {
+    return String(f || '')
+      .replace(/([a-zA-Z])(\d+\s+)/g, '$1\n$2')
+      .replace(/\b(garage)\s+(2\s+Outside|Side|Trees|Wooden|Tarmac|Paved)\b/gi, '$1\n$2')
+      .split(/\n+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+  }
+
   function renderDescription(listing) {
     const short = listing.shortDescription || '';
     const rooms = listing.rooms || [];
@@ -49,7 +58,7 @@
     if (rooms.length) {
       body += rooms.map((r) => {
         const head = r.dimensions ? `${esc(r.name)}: ${esc(r.dimensions)}` : esc(r.name);
-        const feats = (r.features || []).filter(Boolean);
+        const feats = (r.features || []).flatMap(tidyFeature);
         const featHtml = feats.length
           ? `<br>${feats.map((f) => esc(f)).join('<br>')}`
           : '';
@@ -81,6 +90,8 @@
   }
 
   function renderRooms(listing) {
+    // Live Homes NI folds rooms into Description — skip the duplicate block when we already rendered them there
+    if (listing.shortDescription && (listing.rooms || []).length) return '';
     const rooms = (listing.rooms || []).filter((r) => r.name && !/^general$/i.test(r.name));
     if (!rooms.length) return '';
     const rows = rooms.map((r) => {
@@ -127,9 +138,8 @@
   }
 
   function propertyTypeLabel(listing) {
-    const style = listing.style && listing.style !== '[object Object]' ? listing.style : '';
-    const type = listing.propertyType && listing.propertyType !== 'Residential' ? listing.propertyType : '';
-    return style || type || '';
+    const P = global.HnlpParse;
+    return P.humanizeStyle(listing.style) || P.humanizeStyle(listing.propertyType) || '';
   }
 
   function renderListing(listing) {

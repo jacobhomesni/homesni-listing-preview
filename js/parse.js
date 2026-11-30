@@ -206,13 +206,45 @@
     return `${band}${Math.round(n)}`;
   }
 
+  const STYLE_LABELS = {
+    detachedWithGarage: 'Detached House with Garage',
+    detached: 'Detached House',
+    detachedBungalow: 'Detached Bungalow',
+    semiDetached: 'Semi-Detached',
+    semiDetachedWithGarage: 'Semi-Detached with Garage',
+    semiDetachedBungalow: 'Semi-Detached Bungalow',
+    terrace: 'Terrace',
+    terraced: 'Terrace',
+    endTerrace: 'End-Terrace',
+    townhouse: 'Townhouse',
+    townHouse: 'Townhouse',
+    apartment: 'Apartment',
+    flat: 'Flat',
+    cottage: 'Cottage',
+    villa: 'Villa',
+  };
+
+  function humanizeStyle(value) {
+    const raw = cleanScalar(value);
+    if (!raw || raw === 'Residential') return '';
+    if (STYLE_LABELS[raw]) return STYLE_LABELS[raw];
+    if (/\s/.test(raw) && !/[a-z][A-Z]/.test(raw)) return raw;
+    const human = raw
+      .replace(/_/g, ' ')
+      .replace(/([a-z])([A-Z])/g, '$1 $2')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase()
+      .replace(/\b\w/g, (c) => c.toUpperCase())
+      .replace(/\bWith\b/g, 'with');
+    if (/^Detached with Garage$/i.test(human)) return 'Detached House with Garage';
+    return human;
+  }
+
   function headline(listing) {
     const beds = listing.bedrooms ? `${listing.bedrooms} Bed` : '';
-    const style = cleanScalar(listing.style);
-    const type = cleanScalar(listing.propertyType);
-    const styleOrType = style && style !== 'Residential' ? style
-      : (type && type !== 'Residential' ? type : '');
-    return [beds, styleOrType].filter(Boolean).join(' ') || 'Property';
+    const style = humanizeStyle(listing.style) || humanizeStyle(listing.propertyType);
+    return [beds, style].filter(Boolean).join(' ') || 'Property';
   }
 
   function addressLineOne(listing) {
@@ -223,11 +255,12 @@
   }
 
   function addressLineTwo(listing) {
-    // Match live Homes NI: "Omagh, BT79 0DB" (town + postcode; county only if no postcode)
+    // Match live Homes NI: "Omagh, BT79 0DB"
     if (listing.town && listing.postcode) {
       return `${listing.town}, ${listing.postcode}`;
     }
-    return [listing.town, listing.postcode || listing.county].filter(Boolean).join(', ');
+    if (listing.town) return listing.town;
+    return [listing.postcode, listing.county].filter(Boolean).join(', ');
   }
 
   function saleStatus(listing) {
@@ -324,5 +357,6 @@
     priceQualifierLabel,
     stripHtml,
     epcBand,
+    humanizeStyle,
   };
 })(window);
