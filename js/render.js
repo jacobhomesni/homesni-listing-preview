@@ -14,7 +14,7 @@
   }
 
   function overviewRow(label, value) {
-    if (!value) return '';
+    if (!value || value === '0' || value === '[object Object]') return '';
     return `<li><span>${esc(label)}</span>${esc(value)}</li>`;
   }
 
@@ -36,37 +36,61 @@
       </div>`;
   }
 
-  function renderFeatures(listing) {
-    const feats = listing.features || [];
-    if (!feats.length && !listing.shortDescription && !listing.longDescription) {
-      return '';
+  function renderDescription(listing) {
+    const short = listing.shortDescription || '';
+    const rooms = listing.rooms || [];
+    const long = listing.longDescription || '';
+
+    let body = '';
+    if (short) {
+      body += `<p>${nl2br(short)}</p>`;
     }
-    const featHtml = feats.length
+
+    if (rooms.length) {
+      body += rooms.map((r) => {
+        const head = r.dimensions ? `${esc(r.name)}: ${esc(r.dimensions)}` : esc(r.name);
+        const feats = (r.features || []).filter(Boolean);
+        const featHtml = feats.length
+          ? `<br>${feats.map((f) => esc(f)).join('<br>')}`
+          : '';
+        return `<p><strong>${head}</strong>${featHtml}</p>`;
+      }).join('');
+    } else if (long && long !== short) {
+      body += `<p>${nl2br(long)}</p>`;
+    }
+
+    // Key feature chips only when they are real bullets (not room summaries)
+    const feats = (listing.features || []).filter((f) => f && !/^\d+\s*Bed/i.test(f));
+    const lookLikeRooms = feats.length && rooms.length
+      && feats.every((f) => rooms.some((r) => f.startsWith(r.name)));
+    const featHtml = feats.length && !lookLikeRooms
       ? `<div class="prop-det-feats">${feats.map((f) => `
           <div class="feat"><i class="fa fa-check"></i>${esc(f)}</div>`).join('')}</div>`
       : '';
-    const desc = listing.shortDescription || listing.longDescription;
-    const descHtml = desc
-      ? `<div class="prop-det-text u-margin-top-20"><strong style="font-size:1.8rem">Description</strong><br>${nl2br(desc)}</div>`
-      : '';
+
+    if (!body && !featHtml) return '';
+
     return `
       <div id="prop-det-features-description" class="prop-det-main-block">
-        <header><h2 class="prop-det-title">Key Features &amp; Description</h2></header>
-        <div class="prop-det-main-block--outer">
+        <header><h2 class="prop-det-title">Description</h2></header>
+        <div class="prop-det-main-block--outer prop-det-main-block--small">
           ${featHtml}
-          ${descHtml}
+          <div class="prop-det-text">${body}</div>
         </div>
       </div>`;
   }
 
   function renderRooms(listing) {
-    const rooms = listing.rooms || [];
+    const rooms = (listing.rooms || []).filter((r) => r.name && !/^general$/i.test(r.name));
     if (!rooms.length) return '';
-    const rows = rooms.map((r) => `
+    const rows = rooms.map((r) => {
+      const desc = (r.features || []).map((f) => esc(f)).join('<br>');
+      return `
       <div class="room-row">
         <span class="room-name">${esc(r.name)}${r.dimensions ? `<span> ${esc(r.dimensions)}</span>` : '<span> </span>'}</span>
-        <span class="room-desc"><span>${esc((r.features || []).join(', '))}</span></span>
-      </div>`).join('');
+        <span class="room-desc"><span>${desc}</span></span>
+      </div>`;
+    }).join('');
     return `
       <div id="prop-det-rooms" class="prop-det-main-block">
         <header><h2 class="prop-det-title">Rooms</h2></header>
@@ -102,14 +126,22 @@
       </div>`;
   }
 
+  function propertyTypeLabel(listing) {
+    const style = listing.style && listing.style !== '[object Object]' ? listing.style : '';
+    const type = listing.propertyType && listing.propertyType !== 'Residential' ? listing.propertyType : '';
+    return style || type || '';
+  }
+
   function renderListing(listing) {
     const P = global.HnlpParse;
     const price = P.formatPrice(listing.priceAmount, listing.currency);
-    const qualifier = (listing.priceQualifier || '').toLowerCase() || 'price';
-    const status = listing.priceDisplay || listing.status || 'For Sale';
+    const qualifier = P.priceQualifierLabel(listing);
+    const status = P.saleStatus(listing);
     const line1 = P.addressLineOne(listing);
     const line2 = P.addressLineTwo(listing);
     const head = P.headline(listing);
+    const typeLabel = propertyTypeLabel(listing);
+    const epc = P.epcBand(listing.epc);
 
     return `
 <header id="top">
@@ -158,13 +190,13 @@
           <div class="property-det-overview-block">
             <ul class="prop-det-overview">
               ${overviewRow('Status', status)}
-              ${overviewRow('Property Type', listing.style || listing.propertyType)}
+              ${overviewRow('Property Type', typeLabel)}
               ${overviewRow('Bedrooms', listing.bedrooms)}
               ${overviewRow('Receptions', listing.receptions)}
               ${overviewRow('Bathrooms', listing.bathrooms)}
               ${overviewRow('Interior Area', listing.size ? `${listing.size}${listing.sizeUnit ? ' ' + listing.sizeUnit : ''}` : '')}
               ${overviewRow('Heating', listing.heating)}
-              ${overviewRow('EPC Rating', listing.epc)}
+              ${overviewRow('EPC Rating', epc)}
               ${overviewRow('Tenure', listing.tenure)}
               ${overviewRow('Rates', listing.rates ? `£${listing.rates}` : '')}
             </ul>
@@ -174,7 +206,7 @@
 
       <div class="property-det--container property-det--container-bottom">
         <div class="property-det-left">
-          ${renderFeatures(listing)}
+          ${renderDescription(listing)}
           ${renderRooms(listing)}
           ${renderDirections(listing)}
         </div>

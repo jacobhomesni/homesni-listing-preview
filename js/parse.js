@@ -5,14 +5,48 @@
     if (!parent) return '';
     const el = parent.querySelector(selector);
     if (!el) return '';
-    return String(el.textContent || '').trim();
+    return cleanScalar(el.textContent || '');
   }
 
   function cdataOrText(parent, selector) {
-    if (!parent) return '';
-    const el = parent.querySelector(selector);
-    if (!el) return '';
-    return String(el.textContent || '').trim();
+    return textOf(parent, selector);
+  }
+
+  function cleanScalar(s) {
+    const t = String(s ?? '').replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
+    return t === '[object Object]' ? '' : t;
+  }
+
+  function stripHtml(s) {
+    let text = String(s || '');
+    if (!text) return '';
+    if (/&lt;[a-z/]/i.test(text)) {
+      text = text
+        .replace(/&lt;/gi, '<')
+        .replace(/&gt;/gi, '>')
+        .replace(/&amp;/gi, '&')
+        .replace(/&nbsp;/gi, ' ')
+        .replace(/&quot;/gi, '"');
+    }
+    if (/<[a-z/!][\s\S]*>/i.test(text)) {
+      const d = document.createElement('div');
+      d.innerHTML = text;
+      text = d.textContent || d.innerText || '';
+    }
+    return text
+      .replace(/\u00a0/g, ' ')
+      .replace(/[ \t]+\n/g, '\n')
+      .replace(/\n{3,}/g, '\n\n')
+      .replace(/[ \t]{2,}/g, ' ')
+      .trim();
+  }
+
+  function cleanFeatureLine(s) {
+    return stripHtml(s)
+      .replace(/^[\s•\-\*]+/, '')
+      .replace(/^\/?(strong|p|br|div)\b/i, '')
+      .replace(/\s+/g, ' ')
+      .trim();
   }
 
   function parseListingXml(xmlText) {
@@ -21,17 +55,24 @@
       throw new Error('Could not parse listing XML');
     }
     const root = doc.querySelector('listing') || doc.documentElement;
-    const features = Array.from(root.querySelectorAll('features > feature'))
-      .map((el) => String(el.textContent || '').trim())
-      .filter(Boolean);
 
-    const rooms = Array.from(root.querySelectorAll('descriptions > accommodation > room')).map((room) => ({
-      name: textOf(room, 'name'),
-      dimensions: textOf(room, 'dimensions'),
-      features: Array.from(room.querySelectorAll('features > feature'))
-        .map((f) => String(f.textContent || '').trim())
-        .filter(Boolean),
-    }));
+    // Only top-level key features — not room nested <features>
+    const featureParent = Array.from(root.children).find((el) => el.tagName === 'features');
+    const features = featureParent
+      ? Array.from(featureParent.children)
+          .filter((el) => el.tagName === 'feature')
+          .map((el) => cleanFeatureLine(el.textContent || ''))
+          .filter(Boolean)
+      : [];
+
+    const rooms = Array.from(root.querySelectorAll('descriptions > accommodation > room')).map((room) => {
+      const name = textOf(room, 'name');
+      const dimensions = textOf(room, 'dimensions');
+      const roomFeats = Array.from(room.querySelectorAll('features > feature'))
+        .map((f) => cleanFeatureLine(f.textContent || ''))
+        .filter((f) => f && !/^(n\.?\s*b\.?|ff)$/i.test(f));
+      return { name, dimensions, features: roomFeats };
+    }).filter((r) => r.name && !/^general$/i.test(r.name));
 
     const photos = Array.from(root.querySelectorAll('media photographs photograph, media > photographs > photograph'))
       .map((photo) => ({
@@ -44,12 +85,13 @@
 
     const title = textOf(root, 'summary > title') || textOf(root, 'address > full');
     const addressFull = textOf(root, 'address > full') || title;
+    const sizeVal = textOf(root, 'property > size > value');
 
     return {
       id: root.getAttribute('id') || '',
       agency: textOf(root, 'agency > name'),
       title,
-      status: textOf(root, 'summary > status') || textOf(root, 'pricing > display'),
+      status: textOf(root, 'summary > status'),
       reference: textOf(root, 'summary > reference'),
       tagLine: textOf(root, 'summary > tagLine'),
       priceDisplay: textOf(root, 'pricing > display'),
@@ -74,7 +116,7 @@
       bedrooms: textOf(root, 'property > bedrooms'),
       receptions: textOf(root, 'property > receptions'),
       bathrooms: textOf(root, 'property > bathrooms'),
-      size: textOf(root, 'property > size > value'),
+      size: sizeVal && Number(sizeVal) !== 0 ? sizeVal : '',
       sizeUnit: textOf(root, 'property > size > unit'),
       heating: textOf(root, 'property > heating'),
       tenure: textOf(root, 'property > tenure'),
@@ -82,33 +124,51 @@
       epc: textOf(root, 'property > epc > rating'),
       epcReference: textOf(root, 'property > epc > reference'),
       features,
-      shortDescription: cdataOrText(root, 'descriptions > short'),
-      longDescription: cdataOrText(root, 'descriptions > long'),
-      directions: cdataOrText(root, 'descriptions > directions'),
-      rooms,
+      shortDescription: stripHtml(cdataOrText(root, 'descriptions > short')),
+      longDescription: stripHtml(cdataOrText(root, 'descriptions > long')),
+      directions: stripHtml(cdataOrText(root, 'descriptions > directions')),
+      rooms: rooms.filter((r) => r.name),
       photos,
     };
   }
 
   function guessAddressParts(listing) {
-    if (listing.street || listing.town) return listing;
-    const full = listing.addressFull || listing.title || '';
-    const parts = full.split(',').map((s) => s.trim()).filter(Boolean);
-    if (!parts.length) return listing;
-    const first = parts[0] || '';
-    const m = first.match(/^(\d+\w*)\s+(.+)$/);
-    if (m) {
-      listing.houseNumber = listing.houseNumber || m[1];
-      listing.street = listing.street || m[2];
-    } else {
-      listing.street = listing.street || first;
+    const label = listing.title || listing.addressFull || '';
+    const parts = label.split(',').map((s) => s.trim()).filter(Boolean);
+
+    if (!listing.houseNumber && !listing.street && parts[0]) {
+      const m = parts[0].match(/^(\d+\w*)\s+(.+)$/);
+      if (m) {
+        listing.houseNumber = m[1];
+        listing.street = m[2];
+      } else {
+        listing.street = listing.street || parts[0];
+      }
     }
-    if (parts.length > 1) listing.town = listing.town || parts[1];
-    if (parts.length > 2) {
-      const maybePost = parts[parts.length - 1];
-      if (/^[A-Z]{1,2}\d/i.test(maybePost)) listing.postcode = listing.postcode || maybePost;
-      else listing.county = listing.county || maybePost;
+
+    if (parts.length > 1) {
+      for (let i = 1; i < parts.length; i++) {
+        const p = parts[i];
+        if (/^[A-Z]{1,2}\d/i.test(p)) {
+          listing.postcode = listing.postcode || p.toUpperCase();
+        } else if (/tyrone|antrim|down|armagh|fermanagh|londonderry|derry/i.test(p)) {
+          listing.county = listing.county || p;
+        } else if (!listing.town) {
+          listing.town = p;
+        }
+      }
     }
+
+    // If addressFull was only "Town, County", prefer title street line
+    if (listing.houseNumber && listing.street) {
+      listing.addressFull = [
+        [listing.houseNumber, listing.street].filter(Boolean).join(' '),
+        listing.town,
+        listing.county,
+        listing.postcode,
+      ].filter(Boolean).join(', ');
+    }
+
     return listing;
   }
 
@@ -126,21 +186,67 @@
     }
   }
 
+  function epcBand(score) {
+    const s = cleanScalar(score);
+    if (!s) return '';
+    if (/^[A-G]\d/i.test(s)) return s.toUpperCase();
+    // "61 / 66" or "66"
+    if (/\//.test(s)) {
+      return s.split('/').map((p) => epcBand(p.trim())).filter(Boolean).join(' / ');
+    }
+    const n = Number(String(s).replace(/[^\d.]/g, ''));
+    if (!Number.isFinite(n)) return s;
+    let band = 'G';
+    if (n >= 92) band = 'A';
+    else if (n >= 81) band = 'B';
+    else if (n >= 69) band = 'C';
+    else if (n >= 55) band = 'D';
+    else if (n >= 39) band = 'E';
+    else if (n >= 21) band = 'F';
+    return `${band}${Math.round(n)}`;
+  }
+
   function headline(listing) {
     const beds = listing.bedrooms ? `${listing.bedrooms} Bed` : '';
-    const style = listing.style || listing.propertyType || '';
-    return [beds, style].filter(Boolean).join(' ') || 'Property';
+    const style = cleanScalar(listing.style);
+    const type = cleanScalar(listing.propertyType);
+    const styleOrType = style && style !== 'Residential' ? style
+      : (type && type !== 'Residential' ? type : '');
+    return [beds, styleOrType].filter(Boolean).join(' ') || 'Property';
   }
 
   function addressLineOne(listing) {
     return [listing.houseNumber, listing.street].filter(Boolean).join(' ')
+      || listing.title?.split(',')[0]?.trim()
       || listing.addressFull
-      || listing.title
       || 'Property';
   }
 
   function addressLineTwo(listing) {
-    return [listing.town, listing.county, listing.postcode].filter(Boolean).join(', ');
+    // Match live Homes NI: "Omagh, BT79 0DB" (town + postcode; county only if no postcode)
+    if (listing.town && listing.postcode) {
+      return `${listing.town}, ${listing.postcode}`;
+    }
+    return [listing.town, listing.postcode || listing.county].filter(Boolean).join(', ');
+  }
+
+  function saleStatus(listing) {
+    const display = cleanScalar(listing.priceDisplay);
+    const status = cleanScalar(listing.status);
+    const tx = cleanScalar(listing.transaction);
+    if (/for\s*sale|to\s*let|sale agreed|let agreed/i.test(display)) return display;
+    if (/for\s*sale|to\s*let|sale agreed|let agreed/i.test(status)) return status;
+    if (/rent|let/i.test(tx)) return 'To Let';
+    if (/sale/i.test(tx) || /sale/i.test(listing.propertyType || '')) return 'For Sale';
+    if (/live/i.test(display) || /live/i.test(status)) return 'For Sale';
+    return display || status || 'For Sale';
+  }
+
+  function priceQualifierLabel(listing) {
+    const q = cleanScalar(listing.priceQualifier);
+    if (q) return q.toLowerCase();
+    if (listing.priceAmount) return 'offers around';
+    return 'price';
   }
 
   async function loadZip(file) {
@@ -152,6 +258,24 @@
 
     const xmlText = await zip.files[xmlName].async('string');
     let listing = guessAddressParts(parseListingXml(xmlText));
+    listing.epc = epcBand(listing.epc);
+
+    // Drop junk "features" that are really HTML crumbs from room bodies
+    listing.features = (listing.features || []).filter((f) => {
+      const t = cleanFeatureLine(f);
+      if (!t || t.length < 3) return false;
+      if (/^accommodation comprises/i.test(t)) return false;
+      if (/^[\/<]|strong>|<\/|br\/?/i.test(t)) return false;
+      return true;
+    });
+
+    // Prefer room list as features when top-level features are empty/junk
+    if (!listing.features.length && listing.rooms.length) {
+      listing.features = listing.rooms
+        .filter((r) => r.name && !/^general$/i.test(r.name))
+        .slice(0, 8)
+        .map((r) => r.dimensions ? `${r.name} (${r.dimensions})` : r.name);
+    }
 
     const imageNames = names
       .filter((n) => /\.(jpe?g|png|webp|gif)$/i.test(n) && !zip.files[n].dir)
@@ -196,5 +320,9 @@
     headline,
     addressLineOne,
     addressLineTwo,
+    saleStatus,
+    priceQualifierLabel,
+    stripHtml,
+    epcBand,
   };
 })(window);
