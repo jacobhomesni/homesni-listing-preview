@@ -8,10 +8,9 @@ https://jacobhomesni.github.io/homesni-listing-preview/
 
 ## Use
 
-1. Open the site (or `index.html` locally).
-2. Drag in a property zip.
-3. Tweak missing fields if needed.
-4. Click **Export HTML**.
+1. Open the site.
+2. Drop a property zip.
+3. It opens as a Homes NI property page.
 
 ## Package format
 
