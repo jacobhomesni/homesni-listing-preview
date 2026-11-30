@@ -1,0 +1,231 @@
+:root {
+  --hnlp-blue: #0064e0;
+  --hnlp-ink: #191a1a;
+  --hnlp-muted: #5c6570;
+  --hnlp-line: #d8dee6;
+  --hnlp-panel: #f4f6f8;
+  --hnlp-white: #fff;
+}
+
+* { box-sizing: border-box; }
+
+.hnlp-body {
+  margin: 0;
+  min-height: 100vh;
+  background: #0b1f3a;
+  color: var(--hnlp-ink);
+  font-family: lato, "Segoe UI", sans-serif;
+}
+
+.hnlp-shell {
+  min-height: 100vh;
+  display: grid;
+  place-content: center;
+  gap: 1.5rem;
+  padding: 2rem 1.25rem 3rem;
+  background:
+    radial-gradient(1200px 600px at 20% -10%, rgba(0, 100, 224, 0.45), transparent 60%),
+    linear-gradient(160deg, #07182e 0%, #0f2f57 45%, #061325 100%);
+}
+
+.hnlp-brand {
+  text-align: center;
+  color: var(--hnlp-white);
+}
+
+.hnlp-brand img {
+  display: inline-block;
+  margin-bottom: 1rem;
+}
+
+.hnlp-brand h1 {
+  margin: 0 0 0.4rem;
+  font-size: clamp(1.6rem, 3vw, 2.2rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.hnlp-brand p {
+  margin: 0 auto;
+  max-width: 34rem;
+  color: rgba(255, 255, 255, 0.82);
+  line-height: 1.45;
+}
+
+.hnlp-drop {
+  display: grid;
+  place-items: center;
+  gap: 0.35rem;
+  width: min(560px, 100%);
+  margin: 0 auto;
+  padding: 2.75rem 1.5rem;
+  border: 2px dashed rgba(255, 255, 255, 0.45);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--hnlp-white);
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s, transform 0.2s;
+}
+
+.hnlp-drop:hover,
+.hnlp-drop.is-drag {
+  border-color: #7eb6ff;
+  background: rgba(0, 100, 224, 0.22);
+  transform: translateY(-1px);
+}
+
+.hnlp-drop-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.hnlp-drop-sub {
+  font-size: 0.95rem;
+  opacity: 0.8;
+}
+
+.hnlp-status {
+  text-align: center;
+  min-height: 1.4em;
+  color: #cfe3ff;
+  margin: 0;
+}
+
+.hnlp-workspace {
+  display: grid;
+  grid-template-columns: minmax(280px, 340px) 1fr;
+  min-height: 100vh;
+  background: #e9eef4;
+}
+
+.hnlp-panel {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  max-height: 100vh;
+  overflow: auto;
+  padding: 1rem;
+  background: var(--hnlp-panel);
+  border-right: 1px solid var(--hnlp-line);
+}
+
+.hnlp-panel-top {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.hnlp-btn {
+  appearance: none;
+  border: none;
+  border-radius: 8px;
+  padding: 0.65rem 0.9rem;
+  background: var(--hnlp-blue);
+  color: #fff;
+  font: 600 0.9rem/1 lato, "Segoe UI", sans-serif;
+  cursor: pointer;
+}
+
+.hnlp-btn:hover { filter: brightness(1.05); }
+
+.hnlp-btn-ghost {
+  background: #fff;
+  color: var(--hnlp-ink);
+  border: 1px solid var(--hnlp-line);
+}
+
+.hnlp-form {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.hnlp-form label {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--hnlp-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.hnlp-form input,
+.hnlp-form textarea,
+.hnlp-form select {
+  width: 100%;
+  border: 1px solid var(--hnlp-line);
+  border-radius: 8px;
+  padding: 0.55rem 0.65rem;
+  font: 400 0.95rem/1.3 lato, "Segoe UI", sans-serif;
+  color: var(--hnlp-ink);
+  background: #fff;
+}
+
+.hnlp-form textarea { min-height: 5rem; resize: vertical; }
+
+.hnlp-form .hnlp-row-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.65rem;
+}
+
+.hnlp-preview-wrap {
+  overflow: auto;
+  background: #fff;
+}
+
+.hnlp-preview {
+  min-height: 100%;
+}
+
+.hnlp-preview .hnlp-gallery {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 100%;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  gap: 0;
+  background: #111;
+}
+
+.hnlp-preview .hnlp-gallery figure {
+  margin: 0;
+  scroll-snap-align: start;
+}
+
+.hnlp-preview .hnlp-gallery img {
+  display: block;
+  width: 100%;
+  height: min(52vh, 520px);
+  object-fit: cover;
+}
+
+.hnlp-preview .property-det--container {
+  padding: 1.25rem;
+}
+
+.hnlp-thumb-strip {
+  display: flex;
+  gap: 0.4rem;
+  overflow-x: auto;
+  padding: 0.6rem 0 0;
+}
+
+.hnlp-thumb-strip img {
+  width: 72px;
+  height: 54px;
+  object-fit: cover;
+  border-radius: 4px;
+  flex: 0 0 auto;
+}
+
+@media (max-width: 960px) {
+  .hnlp-workspace {
+    grid-template-columns: 1fr;
+  }
+
+  .hnlp-panel {
+    position: relative;
+    max-height: none;
+  }
+}

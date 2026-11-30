@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Homes NI Listing Preview</title>
+  <link rel="preconnect" href="https://use.typekit.net">
+  <link rel="stylesheet" href="https://use.typekit.net/fcc1ksz.css">
+  <link rel="stylesheet" href="https://homesni.com/css/main.css?v=1.8.2">
+  <link rel="stylesheet" href="https://homesni.com/fa/css/fa.min.css?v=1.8.2">
+  <link rel="stylesheet" href="https://homesni.com/css/main-prop.css?v=1.8.2">
+  <link rel="stylesheet" href="https://homesni.com/css/vendor/swiper-bundle.min.css?v=1.8.2">
+  <link rel="stylesheet" href="./css/app.css">
+</head>
+<body class="hide-search browser hnlp-body">
+  <div id="drop-shell" class="hnlp-shell">
+    <header class="hnlp-brand">
+      <img src="https://homesni.com/images/logo-landscape-white.svg?ver=1.1" alt="Homes NI" width="140" height="48">
+      <h1>Listing Preview</h1>
+      <p>Drop a property package (.zip) to build a Homes NI–style property page.</p>
+    </header>
+
+    <label id="drop-zone" class="hnlp-drop" for="zip-input">
+      <input id="zip-input" type="file" accept=".zip,application/zip" hidden>
+      <span class="hnlp-drop-title">Drag &amp; drop property zip</span>
+      <span class="hnlp-drop-sub">or click to choose a file</span>
+    </label>
+
+    <p id="status" class="hnlp-status" role="status" aria-live="polite"></p>
+  </div>
+
+  <div id="workspace" class="hnlp-workspace" hidden>
+    <aside class="hnlp-panel">
+      <div class="hnlp-panel-top">
+        <button type="button" id="btn-reset" class="hnlp-btn hnlp-btn-ghost">New zip</button>
+        <button type="button" id="btn-export" class="hnlp-btn">Export HTML</button>
+      </div>
+      <form id="edit-form" class="hnlp-form"></form>
+    </aside>
+    <div class="hnlp-preview-wrap">
+      <div id="preview" class="hnlp-preview"></div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script src="./js/parse.js"></script>
+  <script src="./js/render.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
